@@ -10,7 +10,7 @@ class RemainingBadge extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final count = useSelect(context.sharedStore(remainingCount), (v) => v);
+    final count = useSelect(context.shared(remainingCount), (v) => v);
     return Padding(
       padding: const EdgeInsets.only(right: 16),
       child: Center(child: Text('$count left', key: const Key('remaining'))),

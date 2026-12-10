@@ -6,3 +6,6 @@ analyzer:
   exclude:
     - build/**
     - example/**
+linter:
+  rules:
+    - avoid_void_async

@@ -33,34 +33,49 @@ final class FeatureContext<S, A> {
 /// dependencies once, outside the view, and hand the scope only the finished factory.
 typedef FeatureFactory<S, A, F extends Feature<S, A, Object?>> = F Function(FeatureContext<S, A> featureContext);
 
+/// The parent's cell, which a child scope projects through its lens. Not exported: outside the feature, state is
+/// read through [Feature.state] and changed only by actions.
+StateCell<S> cellOf<S>(Feature<S, Object?, Object?> feature) => feature._cell;
+
+/// The store a child scope shares with its parent. Not exported, for the same reason as [cellOf].
+SharedStore sharedOf(Feature<Object?, Object?, Object?> feature) => feature._shared;
+
 abstract base class Feature<S, A, E> {
   Feature(FeatureContext<S, A> featureContext)
-    : cell = featureContext.cell,
+    : _cell = featureContext.cell,
       _upstream = featureContext.upstream,
       _onTaskAction = featureContext.onTaskAction,
-      shared = featureContext.shared;
+      _shared = featureContext.shared;
 
-  final StateCell<S> cell;
+  final StateCell<S> _cell;
   final void Function(A) _upstream;
   final void Function(A)? _onTaskAction;
-  final SharedStore shared;
-  final EffectChannel<E> effects = EffectChannel<E>();
+  final SharedStore _shared;
+  final EffectChannel<E> _effects = EffectChannel<E>();
   late final TaskRunner<A> _tasks = TaskRunner<A>(_fromTask);
   final List<void Function()> _disposers = [];
   bool _mounted = true;
 
-  ValueListenable<S> get state => cell;
+  ValueListenable<S> get state => _cell;
+
+  /// The receiving side of the effects, for the one consumer that shows them. Only the feature emits.
+  Effects<E> get effects => _effects;
+
+  /// Shared values, for the feature to read and write. Views read them with `context.shared`.
+  @protected
+  @nonVirtual
+  SharedStore get shared => _shared;
 
   bool get hasRunningTasks => !_tasks.isIdle;
 
   @protected
   @nonVirtual
-  S get uiState => cell.value;
+  S get uiState => _cell.value;
 
   @protected
   @nonVirtual
   set uiState(S next) {
-    if (_mounted) cell.set(next);
+    if (_mounted) _cell.set(next);
   }
 
   /// No custom queue: microtasks already run FIFO and one at a time, which makes ordering,
@@ -70,12 +85,12 @@ abstract base class Feature<S, A, E> {
 
   void _process(A action) {
     if (!_mounted) return;
-    final before = cell.value;
+    final before = _cell.value;
     try {
       onReceive(action);
     } catch (_) {
       // Do not keep a half-written State, and do not forward the failed action to the parent.
-      if (_mounted) cell.set(before);
+      if (_mounted) _cell.set(before);
       rethrow;
     }
     if (_mounted) _upstream(action);
@@ -93,7 +108,7 @@ abstract base class Feature<S, A, E> {
   @protected
   @nonVirtual
   void emit(E effect) {
-    if (_mounted) effects.emit(effect);
+    if (_mounted) _effects.emit(effect);
   }
 
   /// A running task with the same [id] is cancelled first (latest wins).
@@ -128,6 +143,6 @@ abstract base class Feature<S, A, E> {
     for (final d in _disposers.reversed) {
       d();
     }
-    effects.dispose();
+    _effects.dispose();
   }
 }

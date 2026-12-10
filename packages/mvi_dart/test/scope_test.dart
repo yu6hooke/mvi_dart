@@ -58,20 +58,15 @@ ParentFeature parentOf(WidgetTester t) => t.element(find.byType(Navigator)).feat
 ParentState root(WidgetTester t) => parentOf(t).state.value;
 
 void main() {
-  testWidgets('a child write lands in the root', (t) async {
+  testWidgets('a child write lands in the root, and its action reaches the parent once, after the child reducer', (
+    t,
+  ) async {
     await t.pumpWidget(app(leftAndParent));
     featureAt(t, 'left:').send(const IncLocal());
     await t.pump();
     expect(root(t).left.local, 1);
-    expect(find.text('left:1/0'), findsOneWidget);
-  });
-
-  testWidgets('a child action reaches the parent once, after the child reducer', (t) async {
-    await t.pumpWidget(app(leftAndParent));
-    featureAt(t, 'left:').send(const IncLocal());
-    await t.pump();
     expect(root(t).log, ['left:IncLocal']);
-    expect(root(t).left.local, 1);
+    expect(find.text('left:1/0'), findsOneWidget);
   });
 
   testWidgets('sibling scopes with the same State type are independent', (t) async {
@@ -173,7 +168,7 @@ void main() {
             childScope(r, Side.left, (_, _) => const Text('L')),
             Builder(
               builder: (c) =>
-                  Select<int, int>(c.sharedStore(globalCount), selector: (v) => v, builder: (_, v) => Text('other:$v')),
+                  Select<int, int>(c.shared(globalCount), selector: (v) => v, builder: (_, v) => Text('other:$v')),
             ),
           ],
         ),
@@ -187,7 +182,7 @@ void main() {
       nav.push(
         RawDialogRoute<void>(
           pageBuilder: (c, _, _) =>
-              Select<int, int>(c.sharedStore(globalCount), selector: (v) => v, builder: (_, v) => Text('modal:$v')),
+              Select<int, int>(c.shared(globalCount), selector: (v) => v, builder: (_, v) => Text('modal:$v')),
         ),
       ),
     );
@@ -217,58 +212,49 @@ void main() {
     }),
   );
 
-  testWidgets('each root has its own SharedStore (1/2)', (t) async {
-    await t.pumpWidget(app((_, r) => childScope(r, Side.left, (_, _) => const Text('L'))));
+  testWidgets('each root has its own SharedStore', (t) async {
+    Widget root(Key key) =>
+        KeyedSubtree(key: key, child: app((_, r) => childScope(r, Side.left, (_, _) => const Text('L'))));
+    await t.pumpWidget(root(const ValueKey(1)));
     t.element(find.text('L')).feature<ChildFeature>().global.value = 42;
-    expect(t.element(find.text('L')).sharedStore(globalCount).value, 42);
+    expect(t.element(find.text('L')).shared(globalCount).value, 42);
+    await t.pumpWidget(root(const ValueKey(2)));
+    expect(t.element(find.text('L')).shared(globalCount).value, 0);
   });
 
-  testWidgets('each root has its own SharedStore (2/2)', (t) async {
-    await t.pumpWidget(app((_, r) => childScope(r, Side.left, (_, _) => const Text('L'))));
-    expect(t.element(find.text('L')).sharedStore(globalCount).value, 0);
-  });
-
-  testWidgets('emitting the same effect twice delivers it twice', (t) async {
-    final got = <Notice>[];
-    await t.pumpWidget(
-      app(
-        (_, r) => childScope(
-          r,
-          Side.left,
-          (_, f) => EffectListener<Notice>(f, onEffect: (_, e) => got.add(e), child: const Text('L')),
-        ),
-      ),
-    );
-    final f = t.element(find.text('L')).feature<ChildFeature>();
-    f.send(const Ping());
-    f.send(const Ping());
-    await t.pump();
-    expect(got, [const Notice('ping'), const Notice('ping')]);
-  });
-
-  testWidgets('an effect emitted before the listener attaches is delivered once', (t) async {
-    final got = <Notice>[];
-    final attach = ValueNotifier(false);
-    await t.pumpWidget(
-      app(
-        (_, r) => childScope(
-          r,
-          Side.left,
-          (_, f) => ValueListenableBuilder<bool>(
-            valueListenable: attach,
-            builder: (_, on, _) => on
-                ? EffectListener<Notice>(f, onEffect: (_, e) => got.add(e), child: const Text('L'))
-                : const Text('L'),
+  // What the channel holds and hands out is fixed in effect_channel_test; this checks the widget's connection to it.
+  testWidgets(
+    'EffectListener delivers an effect held from before it attached, then each new one, equal ones included',
+    (t) async {
+      final got = <Notice>[];
+      final attach = ValueNotifier(false);
+      await t.pumpWidget(
+        app(
+          (_, r) => childScope(
+            r,
+            Side.left,
+            (_, f) => ValueListenableBuilder<bool>(
+              valueListenable: attach,
+              builder: (_, on, _) => on
+                  ? EffectListener<Notice>(f, onEffect: (_, e) => got.add(e), child: const Text('L'))
+                  : const Text('L'),
+            ),
           ),
         ),
-      ),
-    );
-    t.element(find.text('L')).feature<ChildFeature>().send(const Ping());
-    attach.value = true;
-    await t.pump();
-    await t.pump();
-    expect(got, [const Notice('ping')]);
-  });
+      );
+      final f = t.element(find.text('L')).feature<ChildFeature>();
+      f.send(const Ping());
+      attach.value = true;
+      await t.pump();
+      await t.pump();
+      expect(got, [const Notice('ping')]);
+      f.send(const Ping());
+      f.send(const Ping());
+      await t.pump(); // flushes the sends
+      await t.pump(); // the frame that delivers them
+      expect(got, [const Notice('ping'), const Notice('ping'), const Notice('ping')]);
+    },
+  );
 
   testWidgets('an async action finishing after dispose is dropped without errors', (t) async {
     final show = ValueNotifier(true);

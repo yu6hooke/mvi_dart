@@ -209,7 +209,7 @@ flowchart LR
 
 - The child does not copy its state. Every read goes through the lens to the root, and every write goes back through `Lens.set`.
 - Scopes nest: call `todos.scope(...)` inside the child for a grandchild.
-- `context.feature<F>()` finds the nearest enclosing feature of type `F`.
+- `context.feature<F>()` finds the nearest enclosing scope whose feature type is exactly `F`. A supertype of `F` does not match.
 - `create` is a `FeatureFactory`. To keep dependency wiring out of the view, have your DI container provide it (see [Using with hooks and DI](#using-with-hooks-and-di)).
 
 ### 4. Build the view
@@ -284,7 +284,7 @@ Effects are one-off events for the view, such as navigation, SnackBars, or openi
 emit(TodosEffect.showError('Could not load'));
 ```
 
-Two equal effects in a row are both delivered. An effect emitted before the view starts listening is held and delivered once a listener attaches.
+Two equal effects in a row are both delivered. An effect emitted before the view starts listening is held and delivered once a listener attaches. A feature has one effect listener: each effect goes to whoever takes it first, so a second listener on the same feature fails an assert.
 
 ## Sharing state
 
@@ -301,7 +301,7 @@ remaining.value = 3;
 remaining.update((v) => v + 1);
 
 // In a widget:
-Select(context.sharedStore(remainingCount), selector: (v) => v, builder: (_, v) => Text('$v left'));
+Select(context.shared(remainingCount), selector: (v) => v, builder: (_, v) => Text('$v left'));
 ```
 
 To keep an outside value in sync with your state, use `combineWith` in the constructor. It merges once right away and again on every change.
@@ -415,7 +415,8 @@ The [package README](packages/fp_mvi_dart) shows the same flow written with a pl
 
 ## Rules
 
-- **`onReceive` is synchronous.** Never mark it `async`. Put waiting in `run`.
+- **Views read, features write.** A view reads `feature.state`, `context.shared(key)`, and effects, and changes things only by sending actions. The feature's state cell and effect sender are not public.
+- **`onReceive` is synchronous.** Never mark it `async`. Put waiting in `run`. Enable the `avoid_void_async` lint to catch it.
 - **State is immutable and compares by value.** Use freezed or write `==`. A record holding a `List` compares the list by identity, so avoid it.
 - **`SharedKey`s are top-level `final`s.** They cannot be `const`.
 - **`RootStore` goes above `MaterialApp`.** Otherwise pushed routes and dialogs cannot see the root or shared values.
