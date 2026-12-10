@@ -5,3 +5,6 @@ formatter:
 analyzer:
   exclude:
     - build/**
+linter:
+  rules:
+    - avoid_void_async

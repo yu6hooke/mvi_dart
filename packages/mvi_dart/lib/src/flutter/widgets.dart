@@ -80,13 +80,13 @@ class _FeatureScope<PS, PA, S, A, F extends Feature<S, A, Object?>> extends Stat
 }
 
 class _FeatureScopeState<PS, PA, S, A, F extends Feature<S, A, Object?>> extends State<_FeatureScope<PS, PA, S, A, F>> {
-  late final LensCell<PS, S> _cell = LensCell<PS, S>(widget.parent.cell, widget.lens);
+  late final LensCell<PS, S> _cell = LensCell<PS, S>(cellOf(widget.parent), widget.lens);
   late final F _feature = widget.create(
     FeatureContext<S, A>(
       cell: _cell,
       upstream: (a) =>
           widget.parent.send(widget.wrapAction(a)), // read on each call to follow a wrapAction replaced by a rebuild
-      shared: widget.parent.shared,
+      shared: sharedOf(widget.parent),
     ),
   );
 
@@ -131,10 +131,11 @@ extension MviContext on BuildContext {
     return w!.feature;
   }
 
-  SharedStore get sharedStore {
+  /// The shared value of [key], read-only: views read shared values, and features write them.
+  ValueListenable<T> shared<T>(SharedKey<T> key) {
     final w = getInheritedWidgetOfExactType<_SharedScope>();
     assert(w != null, 'No RootStore above $widget');
-    return w!.store;
+    return w!.store(key);
   }
 }
 
@@ -203,9 +204,9 @@ VoidCallback listenEffects<E>(
       ..ensureVisualUpdate();
   }
 
-  feature.effects.addListener(deliver);
+  final stop = feature.effects.listen(deliver);
   if (feature.effects.hasPending) deliver();
-  return () => feature.effects.removeListener(deliver);
+  return stop;
 }
 
 class EffectListener<E> extends StatefulWidget {

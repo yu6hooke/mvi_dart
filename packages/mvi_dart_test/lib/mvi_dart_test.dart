@@ -77,7 +77,7 @@ final class FeatureTester<S, A, E, F extends Feature<S, A, E>> {
     feature = create(
       FeatureContext<S, A>.detached(cell, shared: shared, onTaskAction: (a) => _log.add(Received<A>(a))),
     );
-    feature.effects.addListener(() => _log.addAll(feature.effects.drain().map(Emitted<E>.new)));
+    feature.effects.listen(() => _log.addAll(feature.effects.drain().map(Emitted<E>.new)));
     _fa.flushMicrotasks();
     if (verifyOnTearDown) m.addTearDown(finish);
   }
