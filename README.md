@@ -6,12 +6,13 @@ A small MVI (Model–View–Intent) core for Flutter.
 - **Synchronous reducers, cancellable async.** `onReceive` updates state synchronously. Async work runs as a cancellable `Task` that sends actions back.
 - **Type-checked composition.** A child scope's lens, action wrapper, and feature are checked against the parent's types at compile time.
 - **Exhaustive tests.** `FeatureTester` records every state change, action, and effect, and fails when one goes unasserted.
-- **No dependencies.** The core depends only on the Flutter SDK. No code generation.
+- **No dependencies in the core.** `mvi_dart` depends only on the Flutter SDK. No code generation.
 
 | Package | What it is |
 |---|---|
 | [`mvi_dart`](packages/mvi_dart) | The core. Depends on the Flutter SDK only. |
 | [`mvi_dart_test`](packages/mvi_dart_test) | `FeatureTester` for unit tests. Add as a `dev_dependency`. |
+| [`fp_mvi_dart`](packages/fp_mvi_dart) | fpdart for mvi_dart: write a task as its happy path over `TaskEither`s. Depends on fpdart and mvi_dart. |
 | [`example`](example) | A todo app using freezed, flutter_hooks, and Riverpod (for DI only). |
 
 ## Installation
@@ -34,7 +35,9 @@ dev_dependencies:
       ref: <the same commit hash>
 ```
 
-Use the full commit hash, not a tag or branch name. `mvi_dart_test` depends on `mvi_dart` by a relative path inside this repository, and pub resolves that dependency by commit hash. With a tag or branch in your `pubspec.yaml`, pub sees two different sources for `mvi_dart` and fails.
+Add `fp_mvi_dart` the same way, with `path: packages/fp_mvi_dart` and the same commit hash. It also requires fpdart 1.2+.
+
+Use the full commit hash, not a tag or branch name. `mvi_dart_test` and `fp_mvi_dart` depend on `mvi_dart` by a relative path inside this repository, and pub resolves that dependency by commit hash. With a tag or branch in your `pubspec.yaml`, or a different hash for each package, pub sees two different sources for `mvi_dart` and fails.
 
 ## Quick start
 

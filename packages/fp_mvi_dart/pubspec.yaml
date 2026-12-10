@@ -1,0 +1,22 @@
+name: fp_mvi_dart
+description: "fpdart for mvi_dart: write a task as its happy path over TaskEither, short-circuit on the first failure, and stop at the next wait when the task is cancelled."
+publish_to: none
+version: 1.1.0
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  fpdart: ^1.2.0
+  mvi_dart:
+    path: ../mvi_dart
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  mvi_dart_test:
+    path: ../mvi_dart_test

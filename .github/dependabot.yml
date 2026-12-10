@@ -12,6 +12,7 @@ updates:
     directories:
       - /packages/mvi_dart
       - /packages/mvi_dart_test
+      - /packages/fp_mvi_dart
       - /example
     schedule:
       interval: monthly
