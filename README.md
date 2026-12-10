@@ -383,6 +383,36 @@ parent.scope(
 
 See [`example/`](example) for a complete app.
 
+## fp_mvi_dart
+
+When one action runs several steps that can each fail, [`fp_mvi_dart`](packages/fp_mvi_dart) lets its task read top to bottom over fpdart's `TaskEither`. A Left ends the task and is sent as its action, a Left that is not an action does not compile, and a cancel stops the task at its next wait. From [its example](packages/fp_mvi_dart/example), attaching a photo to a post:
+
+```dart
+case AttachTapped():
+  runRaising(id: #photo, (scope) async {
+    final photo = await picker
+        .pick()
+        .mapLeft(
+          (error) => switch (error) {
+            PickCancelled() => null,
+            PhotoAccessDenied() => const ComposerAction.attachFailed('Allow photo access in Settings'),
+          },
+        )
+        .bind(scope);
+    scope.ensure(photo.bytes <= maxBytes, () => const ComposerAction.attachFailed('The photo is over 10 MB'));
+    scope.send(ComposerAction.uploadStarted(photo.name));
+    final cancel = CancelToken();
+    scope.onCancel(cancel.cancel);
+    final url = await uploader
+        .upload(photo, cancel: cancel, onProgress: (sent) => scope.send(ComposerAction.uploadProgressed(sent)))
+        .mapLeft((_) => const ComposerAction.attachFailed('Could not upload the photo'))
+        .bind(scope);
+    return ComposerAction.photoAttached(photo.name, url);
+  });
+```
+
+The [package README](packages/fp_mvi_dart) shows the same flow written with a plain `run`.
+
 ## Rules
 
 - **`onReceive` is synchronous.** Never mark it `async`. Put waiting in `run`.
