@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- New package `fp_mvi_dart`: write a task as its happy path over fpdart's `TaskEither`s. `RaisingRun.runRaising` / `raising`, `TaskRaise` (`raise`, `ensure`, `ensureNotNull`, `send`, `wait`, `delay`, `ensureActive`, `onCancel`), `TaskEither.bind`, and `TaskEither.toTask`. Requires fpdart 1.2+.
+- `mvi_dart` and `mvi_dart_test` are unchanged.
+
 ## 1.0.0
 
 - First stable release. The API is unchanged from 0.3.0.

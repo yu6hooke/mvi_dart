@@ -45,7 +45,7 @@ jobs:
         env:
           TARGET: ${{ matrix.flutter }}
         run: |
-          dirs="packages/mvi_dart_test packages/mvi_dart"
+          dirs="packages/mvi_dart_test packages/mvi_dart packages/fp_mvi_dart"
           if [ "$TARGET" = pinned ]; then dirs="$dirs example"; fi
           for d in $dirs; do
             (cd $d && flutter pub get)
@@ -63,6 +63,10 @@ jobs:
 
       - name: mvi_dart
         working-directory: packages/mvi_dart
+        run: flutter analyze && flutter test
+
+      - name: fp_mvi_dart
+        working-directory: packages/fp_mvi_dart
         run: flutter analyze && flutter test
 
       - name: example
