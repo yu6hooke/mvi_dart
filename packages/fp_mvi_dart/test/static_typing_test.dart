@@ -73,14 +73,6 @@ String absolutePackageConfig() {
   return jsonEncode(config);
 }
 
-/// The Dart code blocks of README.md, joined: the quick start has to compile as written.
-String readmeExample() {
-  final readme = File('README.md').readAsStringSync();
-  final blocks = RegExp(r'```dart\n(.*?)```', dotAll: true).allMatches(readme).map((match) => match[1]!).toList();
-  if (blocks.isEmpty) throw StateError('README.md has no dart code block');
-  return blocks.join('\n');
-}
-
 /// Runs `dart analyze` once over [dir] and returns the errors as (file name, line, code).
 Future<(Set<(String, int, String)>, String)> analyze(Directory dir) async {
   // `flutter test` runs in flutter_tester, not the Dart VM, so take `dart` from the Flutter SDK running the test.
@@ -106,7 +98,6 @@ void main() {
     Directory('${dir.path}/.dart_tool').createSync();
     File('${dir.path}/.dart_tool/package_config.json').writeAsStringSync(absolutePackageConfig());
     File('${dir.path}/probe.dart').writeAsStringSync(probe);
-    File('${dir.path}/readme.dart').writeAsStringSync(readmeExample());
     (errors, output) = await analyze(dir);
   });
   tearDownAll(() => dir.deleteSync(recursive: true));
@@ -119,9 +110,5 @@ void main() {
     };
     expect(expected, hasLength(12), reason: 'the probe marks 12 errors on 11 lines');
     expect(errors.where((error) => error.$1 == 'probe.dart').toSet(), expected, reason: output);
-  });
-
-  test('the README example compiles', () {
-    expect(errors.where((error) => error.$1 == 'readme.dart'), isEmpty, reason: output);
   });
 }

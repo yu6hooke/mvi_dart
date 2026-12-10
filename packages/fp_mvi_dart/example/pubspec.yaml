@@ -1,0 +1,31 @@
+name: fp_mvi_dart_example
+description: "Example of fp_mvi_dart: a post composer whose photo attachment is one straight-line task."
+publish_to: none
+version: 0.0.1
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.0
+  fpdart: ^1.2.0
+  mvi_dart:
+    path: ../../mvi_dart
+  fp_mvi_dart:
+    path: ..
+  freezed_annotation: ^3.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  mvi_dart_test:
+    path: ../../mvi_dart_test
+  flutter_lints: ^6.0.0
+  build_runner: ^2.16.2
+  freezed: ^4.0.3
+
+flutter:
+  uses-material-design: true

@@ -13,6 +13,7 @@ updates:
       - /packages/mvi_dart
       - /packages/mvi_dart_test
       - /packages/fp_mvi_dart
+      - /packages/fp_mvi_dart/example
       - /example
     schedule:
       interval: monthly
