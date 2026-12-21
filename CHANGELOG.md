@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- Verified on Flutter 3.50.3.
+
 ## 2.0.0
 
 - **Breaking:** views can no longer change state or emit effects past the reducer.
